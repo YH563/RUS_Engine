@@ -91,6 +91,37 @@ TEST(CmdParser, NonMotionCommands)
     EXPECT_EQ(r->enable, 1);
 }
 
+TEST(CmdParser, SetPayloadParsesMassAndCog)
+{
+    // set_payload [mass_kg, cx_m, cy_m, cz_m]
+    RobotCommand c = ParseCommand("set_payload", {0.85, 0.01, -0.02, 0.05});
+    const auto* p = std::get_if<SetPayloadCmd>(&c);
+    ASSERT_NE(p, nullptr);
+    EXPECT_NEAR(p->mass, 0.85, 1e-9);
+    ASSERT_EQ(p->cog.size(), 3);
+    EXPECT_NEAR(p->cog[0], 0.01, 1e-9);
+    EXPECT_NEAR(p->cog[1], -0.02, 1e-9);
+    EXPECT_NEAR(p->cog[2], 0.05, 1e-9);
+}
+
+TEST(CmdParser, GetDriverTorqueParses)
+{
+    RobotCommand c = ParseCommand("get_driver_torque", {});
+    EXPECT_NE(std::get_if<GetDriverTorqueCmd>(&c), nullptr);
+}
+
+TEST(CmdParser, GetPayloadParses)
+{
+    RobotCommand c = ParseCommand("get_payload", {});
+    EXPECT_NE(std::get_if<GetPayloadCmd>(&c), nullptr);
+}
+
+TEST(CmdParser, GetRobotInfoParses)
+{
+    RobotCommand c = ParseCommand("get_robot_info", {});
+    EXPECT_NE(std::get_if<GetRobotInfoCmd>(&c), nullptr);
+}
+
 TEST(CmdParser, UnknownFallsBackToSafeStop)
 {
     // 未知指令返回安全指令 StopCmd（不抛异常、不误动）

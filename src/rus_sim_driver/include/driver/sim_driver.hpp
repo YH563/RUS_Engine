@@ -207,6 +207,23 @@ namespace RusSimRobotDriver {
          */
         int SetToolIndex(int id) override;
 
+        /**
+         * @brief 设置末端负载（仿真端仅接受指令，不改变 MuJoCo 本体模型）。
+         *
+         * @param mass 负载质量（kg）
+         * @param cog  质心 [cx,cy,cz]（m，法兰系）
+         */
+        int SetPayload(double mass, const std::vector<double>& cog) override;
+
+        // 查询关节驱动器扭矩（仿真：直接返回当前 effort 估计）
+        int GetDriverTorque(std::vector<double>& torque) override;
+
+        // 读控制器当前负载（仿真：返回 0）
+        int GetPayload(double& mass, std::vector<double>& cog) override;
+
+        // 机器人信息诊断（仿真：返回全 0）
+        int GetRobotInfo(std::vector<double>& info) override;
+
         // === 仿真控制 ===
         /**
          * @brief 设置仿真时间倍率

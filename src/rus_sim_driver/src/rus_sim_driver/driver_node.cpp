@@ -19,6 +19,8 @@ namespace RusDriverNode {
         // 工具坐标系参数（driver_params.yaml）：每 6 个一组 [x,y,z,rx,ry,rz]，0 = 法兰坐标系
         declare_parameter<std::vector<double>>("tool_coords", {0.0, 0.0, 0.0, 0.0, 0.0, 0.0});
         declare_parameter<int>("tool_index", 0);
+        // 控制器 GetJointTorques → Nm 换算系数（实测为 0.1 Nm 单位）
+        joint_torque_scale_ = declare_parameter<double>("joint_torque_scale", 0.1);
         // 点动（start_jog）单次位移上限（rad = 关节/笛卡尔旋转轴，m = 笛卡尔平移轴；0 = 不限制）
         // 前端传入的 max_dis 不参与控制，实际生效的上限一律取本配置（见 jog_limit_for）
         jog_max_dis_joint_ = declare_parameter<double>("jog_max_dis_joint", 1.5708);  // 90°
@@ -42,6 +44,8 @@ namespace RusDriverNode {
             driver_ = RusRobotDriver::DriverFactory::Create(
                 RusRobotDriver::DriverFactory::Real, robot_ip);
             is_sim_ = false;
+            if (auto* real = dynamic_cast<RusRealRobotDriver::RobotRealDriver*>(driver_.get()))
+                real->SetJointTorqueScale(joint_torque_scale_);
             RCLCPP_INFO(get_logger(), "创建真实驱动, ip=%s", robot_ip.c_str());
             if (!driver_ || !driver_->IsConnected()) {
                 // 读取真实驱动最近的 RPC 错误码，帮助定位连接失败原因
@@ -317,6 +321,34 @@ namespace RusDriverNode {
                 for (const auto& c : tool_coords_) {
                     for (double v : c) result.push_back(v);
                 }
+                return true;
+            },
+
+            [&](const SetPayloadCmd& c) {
+                // 写回末端负载（kg / 法兰系 m）到控制器，改善其自身重力补偿
+                return driver_->SetPayload(c.mass, c.cog) == 0;
+            },
+            [&](const GetDriverTorqueCmd&) {
+                // 诊断：读取 SDK GetJointDriverTorque（Nm）
+                std::vector<double> tq;
+                if (driver_->GetDriverTorque(tq) != 0) return false;
+                result = std::move(tq);
+                return true;
+            },
+            [&](const GetPayloadCmd&) {
+                // 诊断：读控制器当前负载 [mass, cx, cy, cz]（kg, m）
+                double mass = 0.0;
+                std::vector<double> cog;
+                if (driver_->GetPayload(mass, cog) != 0) return false;
+                result = {mass};
+                for (double v : cog) result.push_back(v);
+                return true;
+            },
+            [&](const GetRobotInfoCmd&) {
+                // 诊断：[yangle, zangle, ft_active, jt_cur_tor0..5, driverTq0..5]
+                std::vector<double> info;
+                if (driver_->GetRobotInfo(info) != 0) return false;
+                result = std::move(info);
                 return true;
             },
 

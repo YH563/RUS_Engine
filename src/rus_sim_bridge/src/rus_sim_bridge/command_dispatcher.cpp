@@ -76,6 +76,14 @@ namespace rus_sim_bridge {
         registry_.Register(CmdName::kSetToolCoord,      {Module::DRIVER});
         registry_.Register(CmdName::kSetToolIndex,      {Module::DRIVER});
         registry_.Register(CmdName::kGetToolCoords,     {Module::DRIVER});
+        // 末端负载写回控制器（SetLoadWeight / SetLoadCoord）
+        registry_.Register(CmdName::kSetPayload,        {Module::DRIVER});
+        // 诊断：读取 SDK GetJointDriverTorque
+        registry_.Register(CmdName::kGetDriverTorque,   {Module::DRIVER});
+        // 诊断：读控制器当前负载
+        registry_.Register(CmdName::kGetPayload,        {Module::DRIVER});
+        // 诊断：机器人信息（安装角 / 力传感器 / 实时关节力矩）
+        registry_.Register(CmdName::kGetRobotInfo,      {Module::DRIVER});
 
         // ── 业务 / 状态指令（默认自动模式：planning 持有动作状态；set_mode 可切手动直控 driver）──
         // stop = 急停：安全关键，必须直接到达 driver；自动模式同时扇出 planning 停伺服循环。

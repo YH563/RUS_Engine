@@ -139,8 +139,12 @@ namespace RusRealRobotDriver {
         if (ret != 0) return ret;
         ret = robot.GetActualJointAccDegree(flag, acc);
         if (ret != 0) return ret;
+        // 控制器关节力矩：GetJointTorques 实测为 0.1 Nm 单位，乘系数转 Nm
         ret = robot.GetJointTorques(flag, torques);
         if (ret != 0) return ret;
+        const double scale = joint_torque_scale_.load();
+        for (int i = 0; i < 6; ++i)
+            torques[i] = static_cast<float>(torques[i] * scale);
         ret = robot.GetActualToolFlangePose(flag, &flange);
         if (ret != 0) return ret;
         // 当前工具索引 = 驱动本地（set_tool_index 设置，MoveJ/MoveL 实际使用的工具号）
@@ -548,6 +552,98 @@ namespace RusRealRobotDriver {
             return -1;
         }
         tool_index_.store(id);
+        return 0;
+    }
+
+    // 设置末端负载：写回控制器，使其自身重力补偿包含工具质量/质心
+    int RobotRealDriver::SetPayload(double mass, const std::vector<double>& cog)
+    {
+        if (!is_connected_.load()) return -1;
+        if (mass < 0.0 || cog.size() < 3) {
+            fprintf(stderr, "[RobotRealDriver] SetPayload(mass=%.3f, cog_size=%zu) 参数非法\n",
+                    mass, cog.size());
+            return -1;
+        }
+        int rtn = robot.SetLoadWeight(static_cast<float>(mass));
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] SetLoadWeight(%.3f) 失败，错误码=%d (%s)\n",
+                    mass, rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        DescTran coord;
+        coord.x = cog[0] * kM2Mm;
+        coord.y = cog[1] * kM2Mm;
+        coord.z = cog[2] * kM2Mm;
+        rtn = robot.SetLoadCoord(&coord);
+        if (rtn != 0) {
+            fprintf(stderr,
+                "[RobotRealDriver] SetLoadCoord(%.1f, %.1f, %.1f mm) 失败，错误码=%d (%s)；"
+                "请确认机器人已上使能、自动模式且空闲\n",
+                coord.x, coord.y, coord.z, rtn, rpc_error_str(rtn));
+        }
+        return rtn;
+    }
+
+    // 查询关节驱动器扭矩（SDK GetJointDriverTorque，Nm）
+    int RobotRealDriver::GetDriverTorque(std::vector<double>& torque)
+    {
+        if (!is_connected_.load()) return -1;
+        double tq[6] = {0};
+        int rtn = robot.GetJointDriverTorque(tq);
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] GetJointDriverTorque 失败，错误码=%d (%s)\n",
+                    rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        torque.assign(tq, tq + 6);
+        return 0;
+    }
+
+    // 读控制器当前负载（GetTargetPayload / GetTargetPayloadCog）
+    int RobotRealDriver::GetPayload(double& mass, std::vector<double>& cog)
+    {
+        if (!is_connected_.load()) return -1;
+        float w = 0.0f;
+        int rtn = robot.GetTargetPayload(0, &w);
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] GetTargetPayload 失败，错误码=%d (%s)\n",
+                    rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        DescTran c{0.0, 0.0, 0.0};
+        rtn = robot.GetTargetPayloadCog(0, &c);
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] GetTargetPayloadCog 失败，错误码=%d (%s)\n",
+                    rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        mass = static_cast<double>(w);
+        cog = {c.x / kM2Mm, c.y / kM2Mm, c.z / kM2Mm};  // mm → m
+        return 0;
+    }
+
+    // 机器人信息诊断：安装角 / 力传感器 / 实时关节力矩
+    int RobotRealDriver::GetRobotInfo(std::vector<double>& info)
+    {
+        if (!is_connected_.load()) return -1;
+        float yangle = 0.0f, zangle = 0.0f;
+        int rtn = robot.GetRobotInstallAngle(&yangle, &zangle);
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] GetRobotInstallAngle 失败，错误码=%d (%s)\n",
+                    rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        ROBOT_STATE_PKG pkg{};
+        rtn = robot.GetRobotRealTimeState(&pkg);
+        if (rtn != 0) {
+            fprintf(stderr, "[RobotRealDriver] GetRobotRealTimeState 失败，错误码=%d (%s)\n",
+                    rtn, rpc_error_str(rtn));
+            return rtn;
+        }
+        info = {static_cast<double>(yangle), static_cast<double>(zangle),
+                static_cast<double>(pkg.ft_sensor_active)};
+        for (int i = 0; i < 6; ++i) info.push_back(pkg.jt_cur_tor[i]);
+        for (int i = 0; i < 6; ++i) info.push_back(pkg.jointDriverTorque[i]);
         return 0;
     }
 

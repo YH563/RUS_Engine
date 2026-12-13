@@ -124,6 +124,17 @@ namespace RusRobotDriver {
             return cmd;
         }
         if (name == kGetToolCoords) return GetToolCoordsCmd{};
+        if (name == kSetPayload) {
+            SetPayloadCmd cmd;
+            cmd.mass = args.empty() ? 0.0 : args[0];
+            // 第 0 位为质量 kg，其余 3 位为质心 [cx,cy,cz]（m，法兰系）
+            for (size_t i = 1; i < args.size() && cmd.cog.size() < 3; ++i)
+                cmd.cog.push_back(args[i]);
+            return cmd;
+        }
+        if (name == kGetDriverTorque) return GetDriverTorqueCmd{};
+        if (name == kGetPayload) return GetPayloadCmd{};
+        if (name == kGetRobotInfo) return GetRobotInfoCmd{};
 
         // ── 仿真控制（仅 Sim 驱动） ──
         if (name == kSetTimeSpeed)   return SetTimeSpeedCmd{args.empty() ? 1.0 : args[0]};

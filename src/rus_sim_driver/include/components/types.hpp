@@ -79,6 +79,21 @@ namespace RusRobotDriver {
     struct SetToolIndexCmd  { int id = 0; };                   // 切换当前工具坐标系索引
     struct GetToolCoordsCmd {};                                // 查询工具坐标系表
 
+    // ── 末端负载（写回控制器） ──
+    struct SetPayloadCmd {
+        double mass = 0.0;              // 负载质量 kg
+        std::vector<double> cog;        // 质心 [cx,cy,cz]（m，法兰系）
+    };
+
+    // ── 关节力矩查询（诊断） ──
+    struct GetDriverTorqueCmd {};
+
+    // ── 控制器负载查询（诊断） ──
+    struct GetPayloadCmd {};
+
+    // ── 机器人信息诊断（安装角 / 力传感器 / 实时关节力矩） ──
+    struct GetRobotInfoCmd {};
+
     // ── 仿真控制（仅 Sim 驱动） ──
     struct SetTimeSpeedCmd    { double speed; };
     struct GetTimeSpeedCmd    {};
@@ -110,6 +125,9 @@ namespace RusRobotDriver {
         SetToolCalibPointCmd,  ComputeToolCalibCmd,  SetToolCoordCmd,
         SetToolIndexCmd, GetToolCoordsCmd,
 
+        // 末端负载 / 力矩查询 / 机器人信息
+        SetPayloadCmd,  GetDriverTorqueCmd,  GetPayloadCmd,  GetRobotInfoCmd,
+
         // 仿真控制
         SetTimeSpeedCmd,   GetTimeSpeedCmd,
         GetSimTimeCmd,     StepOnceCmd,
@@ -134,6 +152,7 @@ namespace RusRobotDriver {
      *   servo_cart [x,y,z,rx,ry,rz]
      *   start_jog [ref, nb, dir, vel, acc, max_dis?]
      *   reset     [mode, enable]
+     *   set_payload [mass_kg, cx_m, cy_m, cz_m]（质心法兰系，m）
      */
     RobotCommand ParseCommand(std::string_view name, const std::vector<double>& args);
 

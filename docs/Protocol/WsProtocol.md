@@ -543,6 +543,10 @@ public static class SensorFrameDecoder
 | `set_tool_coord` | [id, x,y,z,rx,ry,rz] | 空 | 设置工具坐标系并生效（TCP 相对法兰，m/rad），同时持久化到配置文件 |
 | `set_tool_index` | [id] | 空 | 切换当前工具坐标系索引（0=法兰，N=工具 N），运动参考系随之切换并持久化 |
 | `get_tool_coords` | 无 | [index, count, id0(6值), ...] | 查询工具坐标系表与当前索引 |
+| `set_payload` | [mass_kg, cx, cy, cz] | 空 | 写回末端负载到控制器（质量 kg、质心法兰系 m）；真实驱动转 mm 调 `SetLoadWeight`/`SetLoadCoord` |
+| `get_driver_torque` | 无 | [t1..t6] | 诊断：读 SDK `GetJointDriverTorque`（Nm），与 `/driver/state.effort` 对比力矩口径 |
+| `get_payload` | 无 | [mass, cx, cy, cz] | 诊断：读控制器当前负载（kg, 质心法兰系 m） |
+| `get_robot_info` | 无 | [yangle, zangle, ft_active, jt_cur_tor0..5, driverTq0..5] | 诊断：安装角、力传感器状态、实时/驱动关节力矩 |
 
 **手动模式附加指令**（`set_mode [0]` 下 `pause`/`resume`/`reset`/`query_motion_done` 也路由到此）：
 

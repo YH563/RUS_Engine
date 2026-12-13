@@ -112,6 +112,8 @@ namespace RusDriverNode {
         double jog_max_dis_joint_{1.5708};  // 关节点动 JOG_0（90°）
         double jog_max_dis_trans_{0.15};    // 笛卡尔平移（JOG_1/2 轴 1~3，150 mm）
         double jog_max_dis_rot_{1.5708};    // 笛卡尔旋转（JOG_1/2 轴 4~6，90°）
+        // 控制器 GetJointTorques → Nm 的换算系数（实测 0.1 Nm 单位）
+        double joint_torque_scale_{0.1};
 
         // 安全获取仿真驱动引用（仅在 is_sim_==true 时调用，实现在 .cpp）
         RusSimRobotDriver::RobotSimDriver& sim_driver();

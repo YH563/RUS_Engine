@@ -59,6 +59,10 @@ rus_sim_driver/
 | 文件 | `run_file`（执行 `script_path` 指定的指令文件） |
 | 仿真专用 | `set_time_speed` `get_time_speed` `get_sim_time` `step_once` `get_frame_rate` |
 | 工具坐标系 | `set_tool_calib_point` `compute_tool_calib` `set_tool_coord` `set_tool_index` `get_tool_coords` |
+| 末端负载 | `set_payload`（写回控制器，改善其重力补偿） |
+| 力矩诊断 | `get_driver_torque`（读 `GetJointDriverTorque`，Nm） |
+| 负载诊断 | `get_payload`（读控制器当前负载） |
+| 机器人诊断 | `get_robot_info`（安装角 / 力传感器 / 实时关节力矩） |
 
 > args 校验与单位约定见 [draft §6.3](../DevelopmentGuide.draft.md)（位置 m / 角度 rad；`movej`、`movel` 的
 > `speed`、`acc` 为比例 [0~1]，`start_jog` 的 `speed%`、`acc%` 为百分比 [0~100]）。

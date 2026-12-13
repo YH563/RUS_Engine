@@ -28,7 +28,7 @@ import time
 
 import rclpy
 from rclpy.node import Node
-from rus_sim_driver.srv import CommandService
+from rus_sim_interfaces.srv import CommandService
 
 # 按键 → (joint_nb, dir)  nb=1~6，各模式通用
 JOG_KEYS = {

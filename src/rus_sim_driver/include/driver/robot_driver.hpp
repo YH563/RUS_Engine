@@ -133,6 +133,39 @@ namespace RusRobotDriver {
          */
         virtual int SetToolIndex(int id) = 0;
 
+        /**
+         * @brief 设置末端负载（写回控制器；仿真端仅记录/忽略）。
+         *
+         * 真实驱动调用 SDK SetLoadWeight / SetLoadCoord，让控制器自身重力补偿
+         * 包含工具质量/质心。
+         *
+         * @param mass 负载质量（kg）
+         * @param cog  质心 [cx,cy,cz]（m，法兰系）
+         * @return 错误码
+         */
+        virtual int SetPayload(double mass, const std::vector<double>& cog) = 0;
+
+        /**
+         * @brief 查询关节驱动器扭矩（SDK GetJointDriverTorque，单位 Nm）。
+         *
+         * 诊断用：与 GetCurrentState 里的 effort（GetJointTorques）对比，
+         * 确认两路力矩的口径/缩放。
+         */
+        virtual int GetDriverTorque(std::vector<double>& torque) = 0;
+
+        /**
+         * @brief 读控制器当前负载（SDK GetTargetPayload / GetTargetPayloadCog）。
+         * @param[out] mass 负载质量 kg
+         * @param[out] cog  质心 [cx,cy,cz]（m，法兰系）
+         */
+        virtual int GetPayload(double& mass, std::vector<double>& cog) = 0;
+
+        /**
+         * @brief 机器人信息诊断：安装角、力传感器状态、实时关节力矩。
+         * 返回 [yangle_deg, zangle_deg, ft_active, jt_cur_tor0..5, driverTq0..5]。
+         */
+        virtual int GetRobotInfo(std::vector<double>& info) = 0;
+
     };
 
     // 采用工厂模式

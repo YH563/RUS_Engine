@@ -274,6 +274,35 @@ namespace RusSimRobotDriver {
         return 0;
     }
 
+    // 设置末端负载：仿真端无工具刚体，仅接受指令（不改变 MuJoCo 模型）
+    int RobotSimDriver::SetPayload(double mass, const std::vector<double>& cog) {
+        (void)mass;
+        (void)cog;
+        return 0;
+    }
+
+    // 读控制器当前负载：仿真端返回 0
+    int RobotSimDriver::GetPayload(double& mass, std::vector<double>& cog) {
+        mass = 0.0;
+        cog = {0.0, 0.0, 0.0};
+        return 0;
+    }
+
+    // 机器人信息诊断：仿真端返回全 0
+    int RobotSimDriver::GetRobotInfo(std::vector<double>& info) {
+        info.assign(15, 0.0);
+        return 0;
+    }
+
+    // 查询关节驱动器扭矩：仿真端直接返回当前 effort 估计
+    int RobotSimDriver::GetDriverTorque(std::vector<double>& torque) {
+        std::lock_guard<std::recursive_mutex> lock(mtx_);
+        torque.resize(static_cast<size_t>(current_state_.effort.size()));
+        for (int i = 0; i < current_state_.effort.size(); ++i)
+            torque[static_cast<size_t>(i)] = current_state_.effort(i);
+        return 0;
+    }
+
     // ---- create_robot — 加载模型 + 构建 EAIK 运动学 ----
     void RobotSimDriver::create_robot() {
         char err[1000];

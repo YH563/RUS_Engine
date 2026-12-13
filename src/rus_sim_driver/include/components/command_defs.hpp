@@ -64,6 +64,18 @@ namespace RusRobotDriver {
         inline constexpr std::string_view kSetToolIndex      = "set_tool_index";
         inline constexpr std::string_view kGetToolCoords     = "get_tool_coords";
 
+        // ── 末端负载（写回控制器） ──
+        inline constexpr std::string_view kSetPayload        = "set_payload";
+
+        // ── 关节力矩查询（诊断：SDK GetJointDriverTorque） ──
+        inline constexpr std::string_view kGetDriverTorque  = "get_driver_torque";
+
+        // ── 控制器负载查询（GetTargetPayload / GetTargetPayloadCog） ──
+        inline constexpr std::string_view kGetPayload       = "get_payload";
+
+        // ── 机器人信息诊断（安装角 / 力传感器 / 实时关节力矩） ──
+        inline constexpr std::string_view kGetRobotInfo     = "get_robot_info";
+
     }  // namespace Cmd
     
 }  // namespace RusRobotDriver
