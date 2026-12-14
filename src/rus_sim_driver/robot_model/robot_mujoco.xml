@@ -60,7 +60,14 @@
                 <inertial pos="7.559e-05 1.3858e-05 0.076619" quat="-0.000131877 0.706753 0.00106344 0.70746" mass="0.53877" diaginertia="0.00042655 0.00028896 0.00028785"/>
                 <joint name="j6" pos="0 0 0" axis="0 0 1" range="-3.0543 3.0543"/>
                 <geom type="mesh" group="1" rgba="0.89804 0.91765 0.92941 1" mesh="wrist3_link"/>
-                <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.89804 0.91765 0.92941 1" mesh="wrist3_link"/>
+                <geom type="mesh" contype="0" conaffinity="0" group="2" rgba="0.89804 0.91765 0.92941 1" mesh="wrist3_link"/>
+                <!-- 末端负载：法兰圈中心 = wrist3_link + 0.0938z；1.68 kg（CAD URDF 辨识，≤3kg 额定）。
+                     手动加到 MJCF；用 convert_urdf_to_mjcf.py 重新生成会丢失。 -->
+                <body name="tool" pos="0 0 0.0938">
+                  <inertial pos="0.032 -0.0439 0.0699" mass="1.6802" diaginertia="0.00396 0.00396 0.000756"/>
+                  <geom name="tool_visual" type="cylinder" size="0.03 0.08" pos="0 0 0.06"
+                        density="0" contype="0" conaffinity="0" group="1" rgba="0.2 0.6 0.9 1"/>
+                </body>
               </body>
             </body>
           </body>
